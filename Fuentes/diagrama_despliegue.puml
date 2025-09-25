@@ -1,0 +1,44 @@
+@startuml Despliegue_GPT_App
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Roboto
+
+title **Diagrama de Despliegue — GPT-App**
+
+node "Usuario" as User {
+  artifact "Navegador" as Browser
+}
+
+node "Borde" as Edge {
+  artifact "CDN/Servidor estático (opcional)\nEntrega /public" as CDN
+  artifact "Proxy / Balanceador (NGINX/ALB)" as LB
+}
+
+node "Capa de Aplicación" as App {
+  node "Container/VM Node.js" as Node {
+    component "Express App\n(server/index.js)" as Express
+  }
+  artifact ".env / Gestor de secretos" as Secrets
+}
+
+node "Capa de Datos" as Data {
+  database "MySQL" as MySQL
+  artifact "Almacenamiento estático\n/public/assets" as Storage
+}
+
+cloud "Servicios de terceros" as Thirds {
+  artifact "OpenAI API" as OpenAI
+}
+
+' Flujos
+Browser --> CDN : HTTPS 443 (assets y vistas)
+CDN --> LB : Proxy /api/*
+Browser --> LB : HTTPS 443 (si no hay CDN)
+LB --> Express : HTTP/HTTPS
+
+Express --> MySQL : TCP 3306
+Express --> Storage
+Express --> OpenAI : HTTPS
+Secrets --> Express : Variables de entorno
+
+@enduml

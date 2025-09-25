@@ -1,0 +1,94 @@
+@startuml Componentes_MVC
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam roundcorner 8
+skinparam defaultFontName Roboto
+
+title **Diagrama de Componentes — GPT-App (Node.js + Express, MVC)**
+
+package "Cliente (Browser)" as Client {
+  [Vistas estáticas\n/public/views/*.html] as Views
+}
+
+node "Servidor Express\n(server/index.js)" as ExpressApp {
+  [routes/user.js] as R_User
+  [routes/assistant.js] as R_Asst
+  [routes/recursos.js] as R_Rec
+  [routes/ratingsRoutes.js] as R_Rate
+
+  [controllers/userController.js] as C_User
+  [controllers/assistantController.js] as C_Asst
+  [controllers/recursosController.js] as C_Rec
+  [controllers/ratingsController.js] as C_Rate
+
+  [middlewares/authMiddleware.js] as MW_Auth
+  [utils/validador.js] as Utils
+}
+
+database "MySQL\n(server/db/index.js)" as MySQL {
+  [Pool mysql2/promise] as Pool
+  [Tabla recursos] as T_recursos
+  [Tabla ratings] as T_ratings
+  [Tabla asistentes (?)] as T_asistentes
+}
+
+cloud "OpenAI API\n(openai v4)" as OpenAI
+
+' Navegación cliente → rutas API
+Views --> R_User : fetch /register, /login
+Views --> R_Asst : fetch /assistant/message
+Views --> R_Rec  : fetch /recursos/*
+Views --> R_Rate : fetch /ratings, /ratings/summary
+
+' Rutas → Controladores
+R_User --> C_User
+R_Asst --> C_Asst
+R_Rec  --> C_Rec
+R_Rate --> C_Rate
+
+' Aplicación de middleware (ejemplo genérico)
+R_User ..> MW_Auth : puede usar
+R_Rec  ..> MW_Auth : puede usar
+R_Rate ..> MW_Auth : puede usar
+
+' Controladores → utilidades / DB
+C_Rec --> Utils
+C_Rec --> Pool
+C_Rate --> Pool
+C_User --> Pool
+
+' Assistant → OpenAI
+C_Asst --> OpenAI
+
+' Pool → Tablas
+Pool --> T_recursos
+Pool --> T_ratings
+Pool --> T_asistentes
+
+note right of C_Rec
+  Endpoints (detectados/esperados):
+  - POST /recursos
+  - GET  /recursos
+  - GET  /recursos/:id
+  - DELETE /recursos/:id (owner check)
+end note
+
+note right of C_User
+  Endpoints (detectados/esperados):
+  - POST /register
+  - POST /login
+end note
+
+note bottom of C_Rate
+  Endpoints:
+  - POST /ratings
+  - GET  /ratings/summary
+end note
+
+note right of C_Asst
+  Endpoint:
+  - POST /assistant/message
+  Integra Threads & Runs de OpenAI
+end note
+
+@enduml
